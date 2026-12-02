@@ -27,6 +27,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,7 @@ public class WhatsAppWebhookService {
     private final ParentStudentLinkRepository parentStudentLinkRepository;
     private final WhatsAppConsentEventRepository consentEventRepository;
     private final ObjectMapper objectMapper;
+    private final WhatsAppInboundWorkflowService inboundWorkflowService;
 
     public WhatsAppWebhookService(
             WhatsAppProperties properties,
@@ -56,6 +58,22 @@ public class WhatsAppWebhookService {
             ParentStudentLinkRepository parentStudentLinkRepository,
             WhatsAppConsentEventRepository consentEventRepository,
             ObjectMapper objectMapper) {
+        this(properties, webhookRepository, attemptRepository, outboxRepository,
+                parentProfileRepository, parentStudentLinkRepository, consentEventRepository,
+                objectMapper, null);
+    }
+
+    @Autowired
+    public WhatsAppWebhookService(
+            WhatsAppProperties properties,
+            WhatsAppWebhookEventRepository webhookRepository,
+            NotificationAttemptRepository attemptRepository,
+            NotificationOutboxRepository outboxRepository,
+            ParentProfileRepository parentProfileRepository,
+            ParentStudentLinkRepository parentStudentLinkRepository,
+            WhatsAppConsentEventRepository consentEventRepository,
+            ObjectMapper objectMapper,
+            WhatsAppInboundWorkflowService inboundWorkflowService) {
         this.properties = properties;
         this.webhookRepository = webhookRepository;
         this.attemptRepository = attemptRepository;
@@ -64,6 +82,7 @@ public class WhatsAppWebhookService {
         this.parentStudentLinkRepository = parentStudentLinkRepository;
         this.consentEventRepository = consentEventRepository;
         this.objectMapper = objectMapper;
+        this.inboundWorkflowService = inboundWorkflowService;
     }
 
     public boolean verifySignature(String payload, String signature) {
@@ -273,6 +292,18 @@ public class WhatsAppWebhookService {
         webhookEvent.attachParent(parent);
         String text = message.path("text").path("body").asText("");
         if (text.isBlank()) {
+            JsonNode media = message.path("document");
+            if (media.isMissingNode()) {
+                media = message.path("image");
+            }
+            if (!media.isMissingNode()
+                    && inboundWorkflowService != null) {
+                inboundWorkflowService.processMedia(
+                        parent,
+                        media.path("id").asText(""),
+                        media.path("mime_type").asText(""),
+                        media.path("filename").asText(""));
+            }
             return;
         }
         String command = text.trim().toUpperCase(Locale.ROOT);
@@ -291,6 +322,12 @@ public class WhatsAppWebhookService {
             parentProfileRepository.save(parent);
             consentEventRepository.save(new WhatsAppConsentEvent(
                     parent, null, null, "OPT_IN", "WHATSAPP_KEYWORD", now));
+        }
+        if (parent.isWhatsappOptIn()
+                && inboundWorkflowService != null
+                && !"STOP".equals(command)
+                && !"START".equals(command)) {
+            inboundWorkflowService.process(parent, text);
         }
     }
 

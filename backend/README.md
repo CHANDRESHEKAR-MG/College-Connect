@@ -122,6 +122,87 @@ To package the application:
 mvn clean package
 ```
 
+## Frontend API reference
+
+Authentication:
+- `POST /api/auth/login`
+- `GET /api/admin/profile`, `/api/professor/profile`, `/api/student/profile`, `/api/parent/profile`
+
+Attendance:
+- `GET /api/professor/attendance/sessions/{sessionId}/roster`
+- `POST /api/professor/attendance/sessions/{sessionId}/submit`
+- `POST /api/admin/attendance/sessions/{sessionId}/submit`
+- `POST /api/admin/attendance/records/{attendanceId}/corrections`
+- `GET /api/admin/attendance/records/{attendanceId}/corrections`
+- `GET /api/student/attendance/summary`
+- `GET /api/parent/students/{studentId}/attendance/summary`
+
+Absence and leave:
+- `GET /api/parent/students/{studentId}/absence-cases`
+- `POST /api/parent/absence-cases/{caseId}/explanation`
+- `GET /api/parent/leave-requests`
+- `POST /api/parent/leave-requests`
+- `POST /api/parent/leave-requests/{requestId}/cancel`
+- `POST /api/admin/absence-cases/{caseId}/review`
+- `POST /api/admin/leave-requests/{requestId}/review`
+
+Supporting documents:
+- `POST /api/parent/absence-cases/{caseId}/documents`
+- `POST /api/parent/leave-requests/{requestId}/documents`
+- `GET /api/parent/supporting-documents/{documentId}`
+- `GET /api/admin/supporting-documents/{documentId}`
+- `GET /api/professor/supporting-documents/{documentId}`
+- `POST /api/parent/supporting-documents/{documentId}/replacement`
+- `DELETE /api/parent/supporting-documents/{documentId}`
+- `POST /api/admin/supporting-documents/{documentId}/scan-result`
+- `GET /api/admin/supporting-documents/{documentId}/audit`
+
+Marks and reports:
+- `POST /api/admin/cie/assessments/{assessmentId}/publish`
+- `POST /api/admin/see/assessments/{assessmentId}/publish`
+- `GET /api/student/marks`
+- `GET /api/parent/students/{studentId}/marks`
+- `GET /api/admin/reports/attendance`
+- `GET /api/professor/reports/attendance`
+- `GET /api/admin/reports/workflows`
+- `GET /api/professor/reports/workflows`
+
+Notifications:
+- `GET /api/parent/notification-preferences`
+- `PUT /api/parent/notification-preferences`
+- `GET /api/admin/notifications/outbox`
+- `POST /api/admin/notifications/outbox/{eventId}/retry`
+- `POST /api/admin/notifications/outbox/{eventId}/resend`
+- `POST /api/admin/notifications/outbox/{eventId}/reconcile`
+- `GET /api/webhooks/whatsapp`
+- `POST /api/webhooks/whatsapp`
+
+Required environment variables:
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
+- `JWT_SECRET_BASE64`
+- `COLLEGECONNECT_DOCUMENTS_DIRECTORY`
+- `COLLEGECONNECT_CORS_ALLOWED_ORIGINS`
+- `WHATSAPP_ENABLED`
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_API_VERSION`, `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+- Approved `WHATSAPP_TEMPLATE_*` mappings
+
+## AWS deployment preparation
+
+The repository includes a container and ECS task template at `../deploy/aws/ecs-task-definition.json` and `Dockerfile`. They require an existing VPC, RDS MySQL database, ECR repository, ECS execution/task roles, Secrets Manager values, CloudWatch log group, EFS file system, and load balancer configuration.
+
+No AWS resources are created by this repository. Replace placeholder values only after the operator approves the target AWS account and resources. The task starts WhatsApp delivery disabled and keeps database credentials and JWT/WhatsApp secrets in Secrets Manager.
+
+Before deployment:
+
+1. Create a dedicated RDS MySQL database and allow ECS tasks to connect from their security group.
+2. Create Secrets Manager secrets and grant ECS task and execution role access.
+3. Create an encrypted EFS file system for private supporting documents and configure its security group and mount targets.
+4. Build and push the JAR/container image from the `backend` directory.
+5. Register the ECS task definition after replacing placeholders.
+6. Attach an HTTPS Application Load Balancer and restrict the webhook endpoint and public routes through Security Groups/WAF as approved.
+7. Validate H2 tests and MySQL-backed integration tests before enabling WhatsApp delivery.
+
 ## File guide
 
 | File | Purpose |

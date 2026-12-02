@@ -1,0 +1,71 @@
+{
+  "family": "collegeconnect-backend",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/<ECS_EXECUTION_ROLE>",
+  "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/<ECS_TASK_ROLE>",
+  "volumes": [
+    {
+      "name": "collegeconnect-documents",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "<EFS_FILE_SYSTEM_ID>",
+        "rootDirectory": "/",
+        "transitEncryption": "ENABLED"
+      }
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "collegeconnect-backend",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.<AWS_REGION>.amazonaws.com/collegeconnect-backend:<IMAGE_TAG>",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {"name": "DB_URL", "value": "jdbc:mysql://<RDS_HOST>:3306/collegeconnect"},
+        {"name": "WHATSAPP_ENABLED", "value": "false"},
+        {"name": "WHATSAPP_API_VERSION", "value": "v22.0"},
+        {"name": "WHATSAPP_TEMPLATE_LANGUAGE", "value": "en"},
+        {"name": "COLLEGECONNECT_DOCUMENTS_DIRECTORY", "value": "/var/lib/collegeconnect/documents"}
+      ],
+      "mountPoints": [
+        {
+          "sourceVolume": "collegeconnect-documents",
+          "containerPath": "/var/lib/collegeconnect/documents",
+          "readOnly": false
+        }
+      ],
+      "secrets": [
+        {"name": "DB_USERNAME", "valueFrom": "<DB_USERNAME_SECRET_ARN>"},
+        {"name": "DB_PASSWORD", "valueFrom": "<DB_PASSWORD_SECRET_ARN>"},
+        {"name": "JWT_SECRET_BASE64", "valueFrom": "<JWT_SECRET_SECRET_ARN>"},
+        {"name": "WHATSAPP_ACCESS_TOKEN", "valueFrom": "<WHATSAPP_ACCESS_TOKEN_SECRET_ARN>"},
+        {"name": "WHATSAPP_PHONE_NUMBER_ID", "valueFrom": "<WHATSAPP_PHONE_NUMBER_ID_SECRET_ARN>"},
+        {"name": "WHATSAPP_APP_SECRET", "valueFrom": "<WHATSAPP_APP_SECRET_SECRET_ARN>"},
+        {"name": "WHATSAPP_WEBHOOK_VERIFY_TOKEN", "valueFrom": "<WHATSAPP_VERIFY_TOKEN_SECRET_ARN>"}
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/collegeconnect-backend",
+          "awslogs-region": "<AWS_REGION>",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

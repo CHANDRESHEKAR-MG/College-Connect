@@ -35,7 +35,7 @@ public class NotificationOutboxWorker {
         for (int index = 0; index < properties.getBatchSize(); index++) {
             Optional<NotificationDeliveryClaim> claim = deliveryService.claimNext();
             if (claim.isEmpty()) {
-                return;
+                continue;
             }
             send(claim.get());
         }

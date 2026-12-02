@@ -247,12 +247,22 @@ public class AttendanceSubmissionService {
             Instant createdAt,
             String status) {
         Long parentId = parent == null ? null : parent.getId();
+        var offering = session.getAssignment().getOffering();
+        var subject = offering.getSubject();
+        var section = offering.getSection();
         String idempotencyKey = "attendance:" + session.getId() + ":" + record.getStudent().getId()
                 + ":" + (parentId == null ? "none" : parentId) + ":ABSENT";
         String payload = "{\"sessionId\":" + session.getId()
                 + ",\"studentId\":" + record.getStudent().getId()
                 + ",\"attendanceId\":" + record.getId()
-                + ",\"status\":\"ABSENT\"}";
+                + ",\"status\":\"ABSENT\",\"templateParameters\":["
+                + jsonText(record.getStudent().getDisplayName()) + ","
+                + jsonText(section.getName()) + ","
+                + jsonText(subject.getName()) + ","
+                + jsonText(session.getSessionDate().toString()) + ","
+                + jsonText(session.getStartTime().toString()) + ","
+                + jsonText(session.getEndTime().toString()) + ","
+                + jsonText(record.getStatus()) + "]}";
         return new NotificationOutbox(
                 record.getStudent(),
                 parent,
@@ -263,5 +273,12 @@ public class AttendanceSubmissionService {
                 idempotencyKey,
                 status,
                 createdAt);
+    }
+
+    private String jsonText(String value) {
+        return "\"" + value.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n") + "\"";
     }
 }

@@ -70,6 +70,12 @@ public class NotificationOutbox extends BaseEntity {
             String idempotencyKey,
             String status,
             Instant createdAt) {
+        if (parent == null
+                && !"SKIPPED_NO_OPTIN".equals(status)
+                && !"SKIPPED_PREFERENCE".equals(status)) {
+            throw new IllegalArgumentException(
+                    "An outbox event that can be delivered requires a parent recipient");
+        }
         this.student = student;
         this.parent = parent;
         this.sourceType = sourceType;

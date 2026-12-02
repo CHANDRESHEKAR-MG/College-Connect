@@ -43,6 +43,42 @@ class FlywayMigrationTest {
 
         try (Connection connection = DriverManager.getConnection(url, "sa", "");
                 Statement statement = connection.createStatement();
+                ResultSet column = statement.executeQuery(
+                        "SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS "
+                                + "WHERE TABLE_NAME = 'NOTIFICATION_OUTBOX' AND COLUMN_NAME = 'PARENT_ID'")) {
+            assertThat(column.next()).isTrue();
+            assertThat(column.getString(1)).isEqualTo("YES");
+        }
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement()) {
+            statement.executeUpdate(
+                    "INSERT INTO user_account "
+                            + "(id, login_identifier, password_hash, role, status) "
+                            + "VALUES (1, 'migration-test', 'hash', 'STUDENT', 'ACTIVE')");
+            statement.executeUpdate("INSERT INTO department (id, name) VALUES (1, 'Migration Test')");
+            statement.executeUpdate("INSERT INTO programme (id, department_id, name) "
+                    + "VALUES (1, 1, 'Migration Test')");
+            statement.executeUpdate("INSERT INTO academic_year "
+                    + "(id, name, start_date, end_date) "
+                    + "VALUES (1, 'Migration Test', DATE '2026-01-01', DATE '2026-12-31')");
+            statement.executeUpdate("INSERT INTO semester "
+                    + "(id, academic_year_id, name, start_date, end_date) "
+                    + "VALUES (1, 1, 'Migration Test', DATE '2026-01-01', DATE '2026-12-31')");
+            statement.executeUpdate("INSERT INTO section "
+                    + "(id, programme_id, semester_id, name) VALUES (1, 1, 1, 'Migration Test')");
+            statement.executeUpdate("INSERT INTO student_profile "
+                    + "(id, account_id, college_identifier, programme_id, section_id, display_name, status) "
+                    + "VALUES (1, 1, 'MIGRATION-TEST', 1, 1, 'Migration Test', 'ACTIVE')");
+            statement.executeUpdate("INSERT INTO notification_outbox "
+                    + "(student_id, parent_id, source_type, source_id, template_name, payload_json, "
+                    + "idempotency_key, status, attempt_count, created_at, updated_at) "
+                    + "VALUES (1, NULL, 'ATTENDANCE', 1, 'TPL-ATT-ABSENT', '{}', "
+                    + "'migration-test:no-parent', 'SKIPPED_NO_OPTIN', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+        }
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement();
                 ResultSet preferences =
                         statement.executeQuery("SELECT category FROM notification_default_preference")) {
             Set<String> categories = new java.util.HashSet<>();

@@ -16,6 +16,7 @@ import com.collegeconnect.entity.ParentStudentLink;
 import com.collegeconnect.entity.UserAccount;
 import com.collegeconnect.entity.WhatsAppWebhookEvent;
 import com.collegeconnect.notification.WhatsAppProperties;
+import com.collegeconnect.notification.WhatsAppInboundWorkflowService;
 import com.collegeconnect.notification.WhatsAppWebhookService;
 import com.collegeconnect.repository.NotificationAttemptRepository;
 import com.collegeconnect.repository.NotificationOutboxRepository;
@@ -157,6 +158,43 @@ class WhatsAppWebhookServiceTest {
         verify(parentStudentLinkRepository).findByParent_Id(18L);
         verify(parent, never()).recordWhatsappConsent(anyBoolean(), any());
         verify(consentEventRepository, never()).save(any());
+    }
+
+    @Test
+    void inboundNonConsentCommandIsDelegatedToWorkflowService() {
+        ParentProfile parent = mock(ParentProfile.class);
+        UserAccount account = mock(UserAccount.class);
+        when(parent.getId()).thenReturn(19L);
+        when(parent.getAccount()).thenReturn(account);
+        when(parent.hasVerifiedMobile()).thenReturn(true);
+        when(parent.isWhatsappOptIn()).thenReturn(true);
+        when(account.getStatus()).thenReturn("ACTIVE");
+        when(parentProfileRepository.findByVerifiedMobile("919876543210"))
+                .thenReturn(Optional.of(parent));
+        WhatsAppInboundWorkflowService inboundWorkflow =
+                mock(WhatsAppInboundWorkflowService.class);
+        service = new WhatsAppWebhookService(
+                properties,
+                webhookRepository,
+                mock(NotificationAttemptRepository.class),
+                mock(NotificationOutboxRepository.class),
+                parentProfileRepository,
+                mock(ParentStudentLinkRepository.class),
+                consentEventRepository,
+                new ObjectMapper(),
+                inboundWorkflow);
+        when(webhookRepository.findNextReceivedForUpdate(any())).thenReturn(List.of(
+                new WhatsAppWebhookEvent(
+                        "inbound-attendance",
+                        "INBOUND",
+                        "hash",
+                        "{\"id\":\"wamid.attendance\",\"from\":\"919876543210\","
+                                + "\"text\":{\"body\":\"ATTENDANCE\"}}",
+                        Instant.now())));
+
+        service.processNextWebhook();
+
+        verify(inboundWorkflow).process(parent, "ATTENDANCE");
     }
 
     @Test

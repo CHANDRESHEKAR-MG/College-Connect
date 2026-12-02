@@ -1,6 +1,7 @@
 package com.collegeconnect;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -32,6 +33,18 @@ class WhatsAppCloudApiProviderTest {
         server.expect(requestTo("https://graph.facebook.com/v22.0/12345/messages"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
+                .andExpect(content().json(
+                        "{\"messaging_product\":\"whatsapp\",\"to\":\"919876543210\","
+                                + "\"type\":\"template\",\"biz_opaque_callback_data\":\"correlation-1\","
+                                + "\"template\":{\"name\":\"attendance_absent\",\"language\":{\"code\":\"en\"},"
+                                + "\"components\":[{\"type\":\"body\",\"parameters\":["
+                                + "{\"type\":\"text\",\"text\":\"Child Name\"},"
+                                + "{\"type\":\"text\",\"text\":\"Section A\"},"
+                                + "{\"type\":\"text\",\"text\":\"Computer Science\"},"
+                                + "{\"type\":\"text\",\"text\":\"2026-11-11\"},"
+                                + "{\"type\":\"text\",\"text\":\"09:00\"},"
+                                + "{\"type\":\"text\",\"text\":\"10:00\"},"
+                                + "{\"type\":\"text\",\"text\":\"ABSENT\"}]}]}}"))
                 .andRespond(withSuccess(
                         "{\"messages\":[{\"id\":\"wamid.test-message\"}]}",
                         MediaType.APPLICATION_JSON));
@@ -39,7 +52,11 @@ class WhatsAppCloudApiProviderTest {
         WhatsAppCloudApiProvider provider =
                 new WhatsAppCloudApiProvider(builder, new ObjectMapper(), properties);
         WhatsAppProvider.SendResult result = provider.send(new WhatsAppProvider.SendRequest(
-                "+919876543210", "TPL-ATT-ABSENT", "{\"studentId\":1}", "correlation-1"));
+                "+919876543210",
+                "TPL-ATT-ABSENT",
+                "{\"templateParameters\":[\"Child Name\",\"Section A\",\"Computer Science\","
+                        + "\"2026-11-11\",\"09:00\",\"10:00\",\"ABSENT\"]}",
+                "correlation-1"));
 
         assertThat(result.providerMessageId()).isEqualTo("wamid.test-message");
         server.verify();

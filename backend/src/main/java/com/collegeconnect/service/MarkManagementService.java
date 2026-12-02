@@ -41,6 +41,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -209,7 +211,10 @@ public class MarkManagementService {
                 "CIE",
                 assessment.getName(),
                 "TPL-CIE-PUB",
-                publishedAt);
+                publishedAt,
+                marks.stream().collect(Collectors.toMap(
+                        mark -> mark.getStudent().getId(), mark -> mark.getMarks().toPlainString())),
+                subjectName(assessment.getOffering()));
         return toResponse(assessment);
     }
 
@@ -231,7 +236,10 @@ public class MarkManagementService {
                 "SEE",
                 assessment.getName(),
                 "TPL-SEE-PUB",
-                publishedAt);
+                publishedAt,
+                marks.stream().collect(Collectors.toMap(
+                        mark -> mark.getStudent().getId(), SeeMark::getResultValue)),
+                subjectName(assessment.getOffering()));
         return toResponse(assessment);
     }
 
@@ -341,7 +349,9 @@ public class MarkManagementService {
             String assessmentType,
             String assessmentName,
             String template,
-            Instant publishedAt) {
+            Instant publishedAt,
+            Map<Long, String> publishedValues,
+            String subjectName) {
         List<NotificationOutbox> events = new ArrayList<>();
         for (StudentProfile student : students) {
             List<ParentStudentLink> activeLinks = parentStudentLinkRepository
@@ -350,7 +360,15 @@ public class MarkManagementService {
                     .toList();
             if (activeLinks.isEmpty()) {
                 events.add(createPublicationEvent(
-                        student, null, assessmentId, assessmentType, assessmentName, template, publishedAt));
+                        student,
+                        null,
+                        assessmentId,
+                        assessmentType,
+                        assessmentName,
+                        template,
+                        publishedAt,
+                        publishedValues.get(student.getId()),
+                        subjectName));
                 continue;
             }
             for (ParentStudentLink link : activeLinks) {
@@ -361,7 +379,9 @@ public class MarkManagementService {
                         assessmentType,
                         assessmentName,
                         template,
-                        publishedAt));
+                        publishedAt,
+                        publishedValues.get(student.getId()),
+                        subjectName));
             }
         }
         notificationOutboxRepository.saveAll(events);
@@ -374,7 +394,9 @@ public class MarkManagementService {
             String assessmentType,
             String assessmentName,
             String template,
-            Instant publishedAt) {
+            Instant publishedAt,
+            String publishedValue,
+            String subjectName) {
         String status = "SKIPPED_NO_OPTIN";
         if (parent != null && parent.hasVerifiedMobile() && parent.isWhatsappOptIn()) {
             NotificationPreference preference = notificationPreferenceRepository
@@ -390,7 +412,11 @@ public class MarkManagementService {
                 + ":" + assessmentName + ":" + publishedAt.toEpochMilli();
         String payload = "{\"assessmentId\":" + assessmentId
                 + ",\"studentId\":" + student.getId()
-                + ",\"assessmentType\":\"" + assessmentType + "\"}";
+                + ",\"assessmentType\":\"" + assessmentType + "\",\"templateParameters\":["
+                + jsonText(student.getDisplayName()) + ","
+                + jsonText(assessmentName) + ","
+                + jsonText(subjectName) + ","
+                + jsonText(publishedValue) + "]}";
         return new NotificationOutbox(
                 student,
                 parent,
@@ -401,6 +427,18 @@ public class MarkManagementService {
                 idempotencyKey,
                 status,
                 publishedAt);
+    }
+
+    private String subjectName(SubjectOffering offering) {
+        return offering == null || offering.getSubject() == null ? "" : offering.getSubject().getName();
+    }
+
+    private String jsonText(String value) {
+        String text = value == null ? "" : value;
+        return "\"" + text.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n") + "\"";
     }
 
     private AssessmentResponse toResponse(CieAssessment assessment) {

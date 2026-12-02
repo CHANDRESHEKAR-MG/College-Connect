@@ -28,6 +28,7 @@ import com.collegeconnect.repository.StudentProfileRepository;
 import com.collegeconnect.repository.SubjectOfferingRepository;
 import com.collegeconnect.repository.UserAccountRepository;
 import com.collegeconnect.service.MarkManagementService;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,6 +92,7 @@ class MarkPublicationOutboxTest {
         when(student.getId()).thenReturn(13L);
         CieMark mark = mock(CieMark.class);
         when(mark.getStudent()).thenReturn(student);
+        when(mark.getMarks()).thenReturn(new BigDecimal("82.50"));
         when(cieMarkRepository.findByAssessment_Id(7L)).thenReturn(List.of(mark));
         when(parentStudentLinkRepository.findByStudent_Id(13L)).thenReturn(List.of());
         when(userAccountRepository.findById(5L)).thenReturn(Optional.of(mock(UserAccount.class)));
@@ -103,6 +105,8 @@ class MarkPublicationOutboxTest {
             assertThat(event.getParent()).isNull();
             assertThat(event.getStudent()).isSameAs(student);
             assertThat(event.getStatus()).isEqualTo("SKIPPED_NO_OPTIN");
+            assertThat(event.getPayloadJson())
+                    .contains("\"templateParameters\":[\"\",\"Assessment 1\",\"\",\"82.50\"]");
             return true;
         }));
     }

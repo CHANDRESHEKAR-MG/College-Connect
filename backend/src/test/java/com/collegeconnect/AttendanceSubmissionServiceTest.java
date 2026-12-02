@@ -22,6 +22,9 @@ import com.collegeconnect.entity.ProfessorAssignment;
 import com.collegeconnect.entity.ProfessorProfile;
 import com.collegeconnect.entity.SessionRoster;
 import com.collegeconnect.entity.StudentProfile;
+import com.collegeconnect.entity.Subject;
+import com.collegeconnect.entity.SubjectOffering;
+import com.collegeconnect.entity.Section;
 import com.collegeconnect.entity.UserAccount;
 import com.collegeconnect.repository.AbsenceCaseRepository;
 import com.collegeconnect.repository.AuditLogRepository;
@@ -318,7 +321,9 @@ class AttendanceSubmissionServiceTest {
             assertThat(event.getIdempotencyKey()).isEqualTo("attendance:42:31:22:ABSENT");
             assertThat(event.getStatus()).isEqualTo("PENDING");
             assertThat(event.getPayloadJson())
-                    .isEqualTo("{\"sessionId\":42,\"studentId\":31,\"attendanceId\":410,\"status\":\"ABSENT\"}");
+                    .isEqualTo("{\"sessionId\":42,\"studentId\":31,\"attendanceId\":410,\"status\":\"ABSENT\","
+                            + "\"templateParameters\":[\"Student 31\",\"Section A\",\"Computer Science\","
+                            + "\"2026-11-11\",\"09:00\",\"10:00\",\"ABSENT\"]}");
         });
     }
 
@@ -348,19 +353,30 @@ class AttendanceSubmissionServiceTest {
         when(account.getId()).thenReturn(accountId);
         ProfessorProfile professor = mock(ProfessorProfile.class);
         when(professor.getAccount()).thenReturn(account);
+        Subject subject = mock(Subject.class);
+        when(subject.getName()).thenReturn("Computer Science");
+        Section section = mock(Section.class);
+        when(section.getName()).thenReturn("Section A");
+        SubjectOffering offering = mock(SubjectOffering.class);
+        when(offering.getSubject()).thenReturn(subject);
+        when(offering.getSection()).thenReturn(section);
         ProfessorAssignment assignment = mock(ProfessorAssignment.class);
         when(assignment.getProfessor()).thenReturn(professor);
+        when(assignment.getOffering()).thenReturn(offering);
         ClassSession session = mock(ClassSession.class);
         when(session.getId()).thenReturn(42L);
         when(session.getAssignment()).thenReturn(assignment);
         when(session.getStatus()).thenReturn("SCHEDULED");
         when(session.getSessionDate()).thenReturn(LocalDate.of(2026, 11, 11));
+        when(session.getStartTime()).thenReturn(java.time.LocalTime.of(9, 0));
+        when(session.getEndTime()).thenReturn(java.time.LocalTime.of(10, 0));
         return session;
     }
 
     private SessionRoster rosterEntry(Long studentId) {
         StudentProfile student = mock(StudentProfile.class);
         when(student.getId()).thenReturn(studentId);
+        when(student.getDisplayName()).thenReturn("Student " + studentId);
         SessionRoster entry = mock(SessionRoster.class);
         when(entry.getStudent()).thenReturn(student);
         return entry;

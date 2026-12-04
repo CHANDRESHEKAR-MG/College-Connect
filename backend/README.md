@@ -64,6 +64,36 @@ mvn spring-boot:run
 
 The JWT secret is generated locally and held only in the environment variable; keep it private and use a managed secret store outside local development. It must be Base64 that decodes to at least 32 random bytes for HS256. The configured database must exist and be reachable. Flyway applies pending migrations at startup.
 
+### One-time development Admin password initialization
+
+The `dev` profile has a one-time initializer for the already-provisioned account `admin.test@collegeconnect.local`. It requires `COLLEGECONNECT_ADMIN_INITIAL_PASSWORD` on its first startup, enforces a minimum of 12 characters, and stores only a BCrypt hash using the application's Spring Security `PasswordEncoder`. The account must already have role `ADMIN` and status `ACTIVE`; the initializer does not create accounts. It is not enabled in the default or `prod` profile, and it is not a public API.
+
+The V8 migration creates a database marker. The initializer locks that marker and the target account in one transaction, updates the password, and marks initialization complete. Subsequent startups leave the password unchanged, even if the environment variable is changed or omitted. Keep this value out of source control and logs; clear it from the shell after the first successful startup. If the marker is complete, this mechanism cannot be used to rotate the password.
+
+In Windows CMD, set a unique temporary development password (12 or more characters), along with the normal database/JWT variables, then start with the dev profile:
+Replace the password and credential placeholders with your own values; do not type the angle brackets shown in the example.
+
+```cmd
+set "SPRING_PROFILES_ACTIVE=dev"
+set "COLLEGECONNECT_ADMIN_INITIAL_PASSWORD=<your-private-temporary-password>"
+set "DB_URL=jdbc:mysql://localhost:3306/collegeconnect"
+set "DB_USERNAME=<your-local-mysql-username>"
+set "DB_PASSWORD=<your-local-mysql-password>"
+set "JWT_SECRET_BASE64=<your-local-base64-jwt-secret>"
+mvn spring-boot:run
+```
+
+After startup completes successfully, clear the initialization secret in that CMD session with `set COLLEGECONNECT_ADMIN_INITIAL_PASSWORD=`. For Postman, send `POST {{baseUrl}}/api/auth/login` with `Content-Type: application/json` and this body, substituting the same private password you configured:
+
+```json
+{
+  "loginIdentifier": "admin.test@collegeconnect.local",
+  "password": "<your-private-temporary-password>"
+}
+```
+
+A successful login returns an access token; use it as `Authorization: Bearer <accessToken>` for Admin routes. Do not save the password in the Postman collection or commit it to an environment file.
+
 The login endpoint is `POST /api/auth/login` with JSON fields `loginIdentifier` and `password`. Successful Admin, Professor, and Student login returns a 15-minute Bearer access token. Parent dashboard login is not enabled yet. Send an access token in the `Authorization: Bearer <token>` header. Admin, Professor, Student, and Parent routes are guarded under `/api/admin/**`, `/api/professor/**`, `/api/student/**`, and `/api/parent/**` respectively. Refresh tokens, logout/revocation, password reset, login throttling, parent dashboard login, and record-ownership checks are deferred to later steps.
 
 Passwords must be stored using the configured BCrypt `PasswordEncoder`; account onboarding must call that encoder rather than persisting a plain-text password. Login is denied unless the account status is `ACTIVE`.

@@ -45,4 +45,8 @@ public class UserAccount extends BaseEntity {
     public String getStatus() {
         return status;
     }
+
+    public void updatePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }

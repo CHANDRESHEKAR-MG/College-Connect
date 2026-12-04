@@ -23,7 +23,7 @@
             "method": "POST",
             "header": [{"key": "Content-Type", "value": "application/json"}],
             "url": "{{baseUrl}}/api/auth/login",
-            "body": {"mode": "raw", "raw": "{\n  \"loginIdentifier\": \"admin@example.com\",\n  \"password\": \"change-me\"\n}"}
+            "body": {"mode": "raw", "raw": "{\n  \"loginIdentifier\": \"admin.test@collegeconnect.local\",\n  \"password\": \"<enter your private development password>\"\n}"}
           }
         }
       ]

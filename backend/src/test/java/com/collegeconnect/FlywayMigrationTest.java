@@ -28,7 +28,7 @@ class FlywayMigrationTest {
         String[] appliedVersions = Arrays.stream(flyway.info().applied())
                 .map(migration -> migration.getVersion().getVersion())
                 .toArray(String[]::new);
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
 
         try (Connection connection = DriverManager.getConnection(url, "sa", "");
                 Statement statement = connection.createStatement();
@@ -86,6 +86,16 @@ class FlywayMigrationTest {
                 categories.add(preferences.getString(1));
             }
             assertThat(categories).hasSize(10).contains("ALL_MESSAGES", "ATTENDANCE_ABSENT", "SEE");
+        }
+
+        try (Connection connection = DriverManager.getConnection(url, "sa", "");
+                Statement statement = connection.createStatement();
+                ResultSet initialization = statement.executeQuery(
+                        "SELECT COUNT(*) FROM dev_admin_password_initialization "
+                                + "WHERE initialization_key = 'ADMIN_TEST_PASSWORD' "
+                                + "AND initialized_at IS NULL")) {
+            assertThat(initialization.next()).isTrue();
+            assertThat(initialization.getInt(1)).isEqualTo(1);
         }
     }
 }

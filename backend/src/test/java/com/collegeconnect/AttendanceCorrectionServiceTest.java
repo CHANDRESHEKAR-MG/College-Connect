@@ -373,9 +373,13 @@ class AttendanceCorrectionServiceTest {
     }
 
     private NotificationOutbox absenceNotification(String status) {
+        ParentStudentLink parentLink = activeOptedInParentLink();
+        ParentProfile parent = parentLink.getParent();
+        StudentProfile student = mock(StudentProfile.class);
+        when(student.getId()).thenReturn(31L);
         return new NotificationOutbox(
-                mock(StudentProfile.class),
-                null,
+                student,
+                parent,
                 "ATTENDANCE",
                 10L,
                 "TPL-ABS",

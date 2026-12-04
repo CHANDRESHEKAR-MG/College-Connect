@@ -128,6 +128,10 @@ public class NotificationOutbox extends BaseEntity {
         return attemptCount;
     }
 
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
     public Instant getNextAttemptAt() {
         return nextAttemptAt;
     }

@@ -1,0 +1,27 @@
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+collegeconnect:
+  whatsapp:
+    worker-delay-ms: ${WHATSAPP_WORKER_DELAY_MS:5000}
+    webhook-poll-delay-ms: ${WHATSAPP_WEBHOOK_POLL_DELAY_MS:1000}

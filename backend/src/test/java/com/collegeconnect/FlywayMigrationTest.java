@@ -28,7 +28,7 @@ class FlywayMigrationTest {
         String[] appliedVersions = Arrays.stream(flyway.info().applied())
                 .map(migration -> migration.getVersion().getVersion())
                 .toArray(String[]::new);
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7");
 
         try (Connection connection = DriverManager.getConnection(url, "sa", "");
                 Statement statement = connection.createStatement();

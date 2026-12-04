@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "CollegeConnect Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {"key": "token", "value": "{{jwtToken}}", "type": "string"}
+    ]
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080"},
+    {"key": "jwtToken", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {"mode": "raw", "raw": "{\n  \"loginIdentifier\": \"admin@example.com\",\n  \"password\": \"change-me\"\n}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {"name":"Admin profile","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/me"}},
+        {"name":"Admin student attendance summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/students/1/attendance/summary"}},
+        {"name":"Admin student marks","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/students/1/marks"}}
+      ]
+    },
+    {
+      "name": "Professor",
+      "item": [
+        {"name":"Professor profile","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/me"}},
+        {"name":"Session roster","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/attendance/sessions/1/roster"}},
+        {"name":"Submit attendance","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/professor/attendance/sessions/1/submit","body":{"mode":"raw","raw":"{\n  \"records\": [\n    {\"studentId\": 1, \"status\": \"PRESENT\"}\n  ]\n}"}},
+        {"name":"List professor absences","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/absence-cases"}},
+        {"name":"List professor leave requests","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/leave-requests"}}
+      ]
+    },
+    {
+      "name": "Student",
+      "item": [
+        {"name":"Student profile","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/student/me"}},
+        {"name":"Own attendance summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/student/attendance/summary"}},
+        {"name":"Own absence cases","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/student/absence-cases"}},
+        {"name":"Own published marks","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/student/marks"}},
+        {"name":"Own attendance report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/student/reports/attendance?startDate=2026-01-01&endDate=2026-12-31"}}
+      ]
+    },
+    {
+      "name": "Parent",
+      "item": [
+        {"name":"Parent profile","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/me"}},
+        {"name":"Child attendance summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/students/1/attendance/summary"}},
+        {"name":"Child absence cases","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/students/1/absence-cases"}},
+        {"name":"Submit absence explanation","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/parent/absence-cases/1/explanation","body":{"mode":"raw","raw":"{\n  \"explanation\": \"Medical appointment\"\n}"}},
+        {"name":"List leave requests","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/leave-requests"}},
+        {"name":"Create leave request","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/parent/leave-requests","body":{"mode":"raw","raw":"{\n  \"studentId\": 1,\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-12\",\n  \"reasonCategory\": \"MEDICAL\",\n  \"reason\": \"Medical leave\"\n}"}},
+        {"name":"Cancel leave request","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/leave-requests/1/cancel"}},
+        {"name":"Child published marks","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/students/1/marks"}},
+        {"name":"Child attendance report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/students/1/reports/attendance?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Get notification preferences","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/notification-preferences"}},
+        {"name":"Update notification preference","request":{"method":"PUT","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/parent/notification-preferences","body":{"mode":"raw","raw":"{\n  \"category\": \"ATTENDANCE_ABSENT\",\n  \"enabled\": true\n}"}}
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        {"name":"Admin session roster","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/attendance/sessions/1/roster"}},
+        {"name":"Admin submit attendance","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/attendance/sessions/1/submit","body":{"mode":"raw","raw":"{\n  \"records\": [\n    {\"studentId\": 1, \"status\": \"PRESENT\"}\n  ]\n}"}},
+        {"name":"Correct as professor","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/professor/attendance/records/1/corrections","body":{"mode":"raw","raw":"{\n  \"expectedVersion\": 0,\n  \"newStatus\": \"PRESENT\",\n  \"reason\": \"Correction reason\",\n  \"comment\": \"Verified attendance\"\n}"}},
+        {"name":"Correct as admin","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/attendance/records/1/corrections","body":{"mode":"raw","raw":"{\n  \"expectedVersion\": 0,\n  \"newStatus\": \"PRESENT\",\n  \"reason\": \"Correction reason\",\n  \"comment\": \"Verified attendance\"\n}"}},
+        {"name":"Professor correction history","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/attendance/records/1/corrections"}},
+        {"name":"Admin correction history","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/attendance/records/1/corrections"}}
+      ]
+    },
+    {
+      "name": "Absence and Leave",
+      "item": [
+        {"name":"Admin list absences","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/absence-cases"}},
+        {"name":"Review absence","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/absence-cases/1/review","body":{"mode":"raw","raw":"{\n  \"decision\": \"ACCEPTED\",\n  \"comments\": \"Approved\"\n}"}},
+        {"name":"Admin list leave requests","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/leave-requests"}},
+        {"name":"Review leave request","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/leave-requests/1/review","body":{"mode":"raw","raw":"{\n  \"decision\": \"APPROVED\",\n  \"comments\": \"Approved\"\n}"}}
+      ]
+    },
+    {
+      "name": "Marks",
+      "item": [
+        {"name":"Admin create CIE assessment","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/cie/assessments","body":{"mode":"raw","raw":"{\n  \"offeringId\": 1,\n  \"name\": \"CIE 1\",\n  \"maximumMarks\": 50\n}"}},
+        {"name":"Professor create CIE assessment","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/professor/cie/assessments","body":{"mode":"raw","raw":"{\n  \"offeringId\": 1,\n  \"name\": \"CIE 1\",\n  \"maximumMarks\": 50\n}"}},
+        {"name":"Admin enter CIE mark","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/cie/assessments/1/marks","body":{"mode":"raw","raw":"{\n  \"studentId\": 1,\n  \"value\": \"42.50\",\n  \"reason\": \"CIE result entered\"\n}"}},
+        {"name":"Publish CIE assessment","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/cie/assessments/1/publish"}},
+        {"name":"Admin create SEE assessment","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/see/assessments","body":{"mode":"raw","raw":"{\n  \"offeringId\": 1,\n  \"name\": \"SEE\"\n}"}},
+        {"name":"Admin enter SEE mark","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/see/assessments/1/marks","body":{"mode":"raw","raw":"{\n  \"studentId\": 1,\n  \"value\": \"85\",\n  \"reason\": \"SEE result entered\"\n}"}},
+        {"name":"Publish SEE assessment","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/see/assessments/1/publish"}}
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {"name":"Outbox summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/notifications/outbox/summary"}},
+        {"name":"List outbox","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/notifications/outbox"}},
+        {"name":"Retry outbox event","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/notifications/outbox/1/retry","body":{"mode":"raw","raw":"{\n  \"reason\": \"Confirmed provider delivery was never accepted\"\n}"}},
+        {"name":"Resend outbox event","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/notifications/outbox/1/resend","body":{"mode":"raw","raw":"{\n  \"reason\": \"Explicit resend approved\"\n}"}},
+        {"name":"Reconcile outbox event","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/notifications/outbox/1/reconcile","body":{"mode":"raw","raw":"{\n  \"providerMessageId\": \"wamid.example\",\n  \"deliveryStatus\": \"DELIVERED\",\n  \"reason\": \"Provider status reconciled\"\n}"}},
+        {"name":"List webhook events","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/notifications/webhooks"}},
+        {"name":"WhatsApp webhook verification","request":{"method":"GET","url":"{{baseUrl}}/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token={{whatsappVerifyToken}}&hub.challenge=test-challenge"}},
+        {"name":"Global notification defaults","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/notification-preferences/defaults"}}
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {"name":"Upload absence document","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/absence-cases/1/documents","body":{"mode":"formdata","formdata":[{"key":"file","type":"file","src":[]}]}}},
+        {"name":"Upload leave document","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/leave-requests/1/documents","body":{"mode":"formdata","formdata":[{"key":"file","type":"file","src":[]}]}}},
+        {"name":"List parent absence documents","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/absence-cases/1/documents"}},
+        {"name":"List parent leave documents","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/leave-requests/1/documents"}},
+        {"name":"Download parent document","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/supporting-documents/1"}},
+        {"name":"Download professor document","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/supporting-documents/1"}},
+        {"name":"Download admin document","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/supporting-documents/1"}},
+        {"name":"Delete parent document","request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/parent/supporting-documents/1"}},
+        {"name":"Record document scan result","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/admin/supporting-documents/1/scan-result","body":{"mode":"raw","raw":"{\n  \"result\": \"CLEAN\",\n  \"reason\": \"External malware scan completed\"\n}"}},
+        {"name":"Document audit history","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/supporting-documents/1/audit"}}
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {"name":"Admin attendance report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/attendance?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Professor attendance report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/reports/attendance?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Admin attendance section summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/attendance/summary?startDate=2026-01-01&endDate=2026-12-31&groupType=SECTION"}},
+        {"name":"Professor attendance subject summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/reports/attendance/summary?startDate=2026-01-01&endDate=2026-12-31&groupType=SUBJECT"}},
+        {"name":"Admin attendance CSV","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/attendance/export.csv?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Professor attendance CSV","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/reports/attendance/export.csv?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Admin workflow report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/workflows?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Professor workflow report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/professor/reports/workflows?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Admin academic performance report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/academic?startDate=2026-01-01&endDate=2026-12-31"}},
+        {"name":"Admin notification delivery report","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{jwtToken}}"}],"url":"{{baseUrl}}/api/admin/reports/notifications?startDate=2026-01-01&endDate=2026-12-31"}}
+      ]
+    }
+  ]
+}

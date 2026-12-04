@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: collegeconnect
+      MYSQL_USER: collegeconnect
+      MYSQL_PASSWORD: ${DB_PASSWORD:-collegeconnect}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root-change-me}
+    ports:
+      - "3307:3306"
+    volumes:
+      - collegeconnect-mysql:/var/lib/mysql
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      - mysql
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/collegeconnect
+      DB_USERNAME: collegeconnect
+      DB_PASSWORD: ${DB_PASSWORD:-collegeconnect}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64}
+      COLLEGECONNECT_CORS_ALLOWED_ORIGINS: ${COLLEGECONNECT_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      COLLEGECONNECT_DOCUMENTS_DIRECTORY: /var/lib/collegeconnect/documents
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+    ports:
+      - "8080:8080"
+    volumes:
+      - collegeconnect-documents:/var/lib/collegeconnect/documents
+
+volumes:
+  collegeconnect-mysql:
+  collegeconnect-documents:

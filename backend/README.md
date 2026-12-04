@@ -1,6 +1,6 @@
 # CollegeConnect Backend
 
-This folder contains the Spring Boot foundation, Phase 4 persistence model, and the Phase 5 authentication foundation. Phase 6 and Phase 7 workflows are implemented against the SRS. Phase 8 is in progress and is not signed off: marks, partial reporting, notification preferences, and an initial outbox/WhatsApp integration exist, but required workflows, reports, integration tests, and full Maven verification remain outstanding.
+This folder contains the CollegeConnect Spring Boot backend implementation through the project delivery phases. Core roles, workflows, reports, notification outbox, WhatsApp integration, and AWS deployment preparation are implemented. Final external verification still requires real database, WhatsApp, DNS, certificate, and AWS infrastructure access.
 
 ## Approved implementation sequence
 
@@ -98,8 +98,8 @@ Meta can verify and deliver webhook callbacks at `GET/POST /api/webhooks/whatsap
 
 - The worker, Cloud API adapter, signature-verified webhook persistence, delivery callback reconciliation, and inbound STOP/START consent handling are implemented but not Maven-verified or externally tested. No delivery is attempted unless WhatsApp is enabled and credentials/templates are configured.
 - The adapter supports approved template calls and explicit `templateParameters`, but existing business-event producers do not yet provide all required child/class/subject/date context parameters. Configure only templates whose parameter shape matches the outbox payload, or complete the message-context builders before production sending.
-- Inbound attendance/marks/status/leave/explanation/preference commands, multi-child selection, inbound media/document attachment, and provider replies are not implemented. Only STOP/START consent changes are processed.
-- Date-range attendance reports and CSV are implemented; absence/leave reports, published CIE/SEE performance reports, and date-filtered notification delivery reports remain outstanding.
+- Inbound WhatsApp workflows for attendance, absences, marks, leave, preferences, explanations, multi-child selection, STOP/START, and private document attachment are implemented. Real Meta delivery and external webhook behavior require approved credentials and testing.
+- Date-range attendance, workflow, published CIE/SEE academic, and notification delivery reports are implemented. End-of-day jobs remain configurable and require approved college timing/policy values.
 - Concurrent database-backed worker claims, webhook deduplication under concurrent delivery, callback ordering, retry/resend transaction behavior, and transactional rollback behavior still require integration-test verification.
 - End-of-day and daily-summary jobs are not enabled because their local times, absence window, and other relevant OD values are unresolved.
 - Professor correction access stays off until both the correction-role decision and a positive correction window are configured. Other leave/absence policy defaults remain conservative and may need college approval.
@@ -126,7 +126,7 @@ mvn clean package
 
 Authentication:
 - `POST /api/auth/login`
-- `GET /api/admin/profile`, `/api/professor/profile`, `/api/student/profile`, `/api/parent/profile`
+- `GET /api/admin/me`, `/api/professor/me`, `/api/student/me`, `/api/parent/me`
 
 Attendance:
 - `GET /api/professor/attendance/sessions/{sessionId}/roster`

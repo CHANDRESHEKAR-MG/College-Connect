@@ -22,7 +22,7 @@ class CollegeConnectApplicationTests extends IntegrationTestSupport {
                 .map(migration -> migration.getVersion().getVersion())
                 .toArray(String[]::new);
 
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7");
     }
 
     @Test
@@ -32,6 +32,6 @@ class CollegeConnectApplicationTests extends IntegrationTestSupport {
     @Test
     void latestSchemaMigrationIsApplied() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
     }
 }

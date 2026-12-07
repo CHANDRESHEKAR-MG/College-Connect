@@ -39,6 +39,7 @@ class AuthenticationServiceTest {
         principal = mock(UserAccountPrincipal.class);
         when(principal.getId()).thenReturn(42L);
         when(principal.getRole()).thenReturn(Role.PARENT);
+        when(principal.getUsername()).thenReturn("parent.test@collegeconnect.local");
         authenticatedParent = UsernamePasswordAuthenticationToken.authenticated(
                 principal,
                 null,
@@ -76,6 +77,18 @@ class AuthenticationServiceTest {
 
         assertThatThrownBy(() -> new AuthenticationService(authenticationManager, jwtEncoder, environment)
                 .login(new LoginRequest("parent.test@collegeconnect.local", "test-password")))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid credentials");
+    }
+
+    @Test
+    void onlyDevelopmentTestParentCanUsePasswordLoginInDevelopment() {
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles("dev");
+        when(principal.getUsername()).thenReturn("real.parent@example.edu");
+
+        assertThatThrownBy(() -> new AuthenticationService(authenticationManager, jwtEncoder, environment)
+                .login(new LoginRequest("real.parent@example.edu", "test-password")))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("Invalid credentials");
     }

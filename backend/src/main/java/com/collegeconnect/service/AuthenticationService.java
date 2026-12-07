@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 public class AuthenticationService {
 
     private static final long ACCESS_TOKEN_LIFETIME_SECONDS = 15 * 60;
+    private static final String DEVELOPMENT_PARENT_LOGIN = "parent.test@collegeconnect.local";
 
     private final AuthenticationManager authenticationManager;
     private final JwtEncoder jwtEncoder;
@@ -46,7 +47,8 @@ public class AuthenticationService {
         UserAccountPrincipal principal = (UserAccountPrincipal) authentication.getPrincipal();
         boolean developmentProfile = environment.acceptsProfiles(Profiles.of("dev"))
                 && !environment.acceptsProfiles(Profiles.of("prod"));
-        if (principal.getRole() == Role.PARENT && !developmentProfile) {
+        if (principal.getRole() == Role.PARENT
+                && (!developmentProfile || !DEVELOPMENT_PARENT_LOGIN.equals(principal.getUsername()))) {
             throw new BadCredentialsException("Invalid credentials");
         }
 

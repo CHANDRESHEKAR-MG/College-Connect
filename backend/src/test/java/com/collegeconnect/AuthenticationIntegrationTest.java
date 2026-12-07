@@ -11,6 +11,7 @@ import com.collegeconnect.entity.UserAccount;
 import com.collegeconnect.repository.UserAccountRepository;
 import com.collegeconnect.security.Role;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.DispatcherType;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -187,6 +188,17 @@ class AuthenticationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/api/unconfigured/probe")
                         .header("Authorization", "Bearer " + tokenForRole(Role.ADMIN)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void errorDispatchCanRenderResponseForOtherwiseDeniedEndpoint() throws Exception {
+        mockMvc.perform(get("/api/unconfigured/probe")
+                        .with(request -> {
+                            request.setDispatcherType(DispatcherType.ERROR);
+                            return request;
+                        })
+                        .header("Authorization", "Bearer " + tokenForRole(Role.ADMIN)))
+                .andExpect(status().isOk());
     }
 
     @Test

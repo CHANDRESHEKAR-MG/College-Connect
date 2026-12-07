@@ -7,6 +7,8 @@ import com.collegeconnect.security.UserAccountPrincipal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,10 +27,15 @@ public class AuthenticationService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtEncoder jwtEncoder;
+    private final Environment environment;
 
-    public AuthenticationService(AuthenticationManager authenticationManager, JwtEncoder jwtEncoder) {
+    public AuthenticationService(
+            AuthenticationManager authenticationManager,
+            JwtEncoder jwtEncoder,
+            Environment environment) {
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
+        this.environment = environment;
     }
 
     public AccessTokenResponse login(LoginRequest request) {
@@ -37,7 +44,9 @@ public class AuthenticationService {
                         request.loginIdentifier(),
                         request.password()));
         UserAccountPrincipal principal = (UserAccountPrincipal) authentication.getPrincipal();
-        if (principal.getRole() == Role.PARENT) {
+        boolean developmentProfile = environment.acceptsProfiles(Profiles.of("dev"))
+                && !environment.acceptsProfiles(Profiles.of("prod"));
+        if (principal.getRole() == Role.PARENT && !developmentProfile) {
             throw new BadCredentialsException("Invalid credentials");
         }
 

@@ -24,7 +24,28 @@
             "header": [{"key": "Content-Type", "value": "application/json"}],
             "url": "{{baseUrl}}/api/auth/login",
             "body": {"mode": "raw", "raw": "{\n  \"loginIdentifier\": \"admin.test@collegeconnect.local\",\n  \"password\": \"<enter your private development password>\"\n}"}
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const responseBody = pm.response.json();",
+                  "",
+                  "pm.test('Login returns a bearer access token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(responseBody.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(responseBody.tokenType).to.eql('Bearer');",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 && typeof responseBody.accessToken === 'string' && responseBody.accessToken.length > 0) {",
+                  "  pm.collectionVariables.set('jwtToken', responseBody.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

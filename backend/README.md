@@ -94,9 +94,28 @@ After startup completes successfully, clear the initialization secret in that CM
 
 A successful login returns an access token; use it as `Authorization: Bearer <accessToken>` for Admin routes. Do not save the password in the Postman collection or commit it to an environment file.
 
-The login endpoint is `POST /api/auth/login` with JSON fields `loginIdentifier` and `password`. Successful Admin, Professor, and Student login returns a 15-minute Bearer access token. Parent dashboard login is not enabled yet. Send an access token in the `Authorization: Bearer <token>` header. Admin, Professor, Student, and Parent routes are guarded under `/api/admin/**`, `/api/professor/**`, `/api/student/**`, and `/api/parent/**` respectively. Refresh tokens, logout/revocation, password reset, login throttling, parent dashboard login, and record-ownership checks are deferred to later steps.
+The login endpoint is `POST /api/auth/login` with JSON fields `loginIdentifier` and `password`. Successful Admin, Professor, and Student login returns a 15-minute Bearer access token. Parent password login is enabled only for the explicit development test account under the `dev` profile, and remains disabled otherwise. Send an access token in the `Authorization: Bearer <token>` header. Admin, Professor, Student, and Parent routes are guarded under `/api/admin/**`, `/api/professor/**`, `/api/student/**`, and `/api/parent/**` respectively. Refresh tokens, logout/revocation, password reset, login throttling, production Parent dashboard login, and record-ownership checks are deferred to later steps.
 
 Passwords must be stored using the configured BCrypt `PasswordEncoder`; account onboarding must call that encoder rather than persisting a plain-text password. Login is denied unless the account status is `ACTIVE`.
+
+### Optional development role test accounts
+
+The `dev` profile can create `professor.test@collegeconnect.local`, `student.test@collegeconnect.local`, and `parent.test@collegeconnect.local` for local API testing when `COLLEGECONNECT_DEV_TEST_ACCOUNTS_ENABLED=true`. Set the corresponding `COLLEGECONNECT_DEV_PROFESSOR_INITIAL_PASSWORD`, `COLLEGECONNECT_DEV_STUDENT_INITIAL_PASSWORD`, and `COLLEGECONNECT_DEV_PARENT_INITIAL_PASSWORD` variables to private passwords of at least 12 characters before first creation. The initializer BCrypt-hashes new passwords, never changes an existing account's password, and rejects accounts with a conflicting role or inactive status. It also creates/reuses clearly named development-only department, programme, academic-year, semester, and section records required by the profiles. It runs only with the `dev` profile and is not an API or production account-provisioning mechanism.
+
+On subsequent starts, the passwords are not needed if the accounts already exist. Keep the password variables out of source control and logs. The existing Admin initializer also runs in the `dev` profile; if its V8 initialization marker is still incomplete, set `COLLEGECONNECT_ADMIN_INITIAL_PASSWORD` as described above before starting.
+
+In Windows CMD, enable the setup and set your own passwords, then start with the regular database/JWT variables:
+
+```cmd
+set "SPRING_PROFILES_ACTIVE=dev"
+set "COLLEGECONNECT_DEV_TEST_ACCOUNTS_ENABLED=true"
+set "COLLEGECONNECT_DEV_PROFESSOR_INITIAL_PASSWORD=<your-private-professor-password>"
+set "COLLEGECONNECT_DEV_STUDENT_INITIAL_PASSWORD=<your-private-student-password>"
+set "COLLEGECONNECT_DEV_PARENT_INITIAL_PASSWORD=<your-private-parent-password>"
+mvn spring-boot:run
+```
+
+In Postman, sign in separately at `POST /api/auth/login` using each test account's login identifier and matching password. Use each returned token only with its matching `/api/professor/me`, `/api/student/me`, or `/api/parent/me` route. This development-only Parent password login is not available in other profiles.
 
 Authenticated Professors can read the roster for their assigned session at `GET /api/professor/attendance/sessions/{sessionId}/roster`. Admins can read a session roster at `GET /api/admin/attendance/sessions/{sessionId}/roster`. A Professor receives `403 Forbidden` when requesting a session assigned to another Professor; a missing session returns `404 Not Found`.
 

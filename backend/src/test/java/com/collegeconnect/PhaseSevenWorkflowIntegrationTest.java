@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Assumptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -323,13 +324,9 @@ class PhaseSevenWorkflowIntegrationTest extends IntegrationTestSupport {
         Fixture fixture = createFixture();
         LocalDate today = LocalDate.now();
         LocalTime now = LocalTime.now();
-        LocalTime startTime = now.plusMinutes(10);
-        if (startTime.isBefore(now)) {
-            startTime = LocalTime.MAX.minusMinutes(1);
-        }
-        LocalTime endTime = startTime.isAfter(LocalTime.of(23, 29))
-                ? LocalTime.MAX
-                : startTime.plusMinutes(30);
+        Assumptions.assumeTrue(now.isBefore(LocalTime.of(23, 58)));
+        LocalTime startTime = LocalTime.of(23, 59);
+        LocalTime endTime = LocalTime.MAX;
         addSession(fixture, today, startTime, endTime);
 
         var response = parentWorkflowService.createLeave(

@@ -18,3 +18,8 @@ collegeconnect:
   whatsapp:
     worker-delay-ms: 3600000
     webhook-poll-delay-ms: 3600000
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE

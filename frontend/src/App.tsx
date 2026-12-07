@@ -26,6 +26,9 @@ type RequestState = {
   data?: unknown;
   error?: string;
 };
+type Theme = 'light' | 'dark';
+
+const themeStorageKey = 'collegeconnect.theme';
 
 const moduleInfo: Record<ModuleId, { label: string; description: string }> = {
   overview: { label: 'Overview', description: 'Role-specific status and shortcuts.' },
@@ -217,6 +220,14 @@ function displayError(error: unknown): string {
   return 'An unexpected error occurred.';
 }
 
+function initialTheme(): Theme {
+  const savedTheme = localStorage.getItem(themeStorageKey);
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    return savedTheme;
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 function pretty(value: unknown): string {
   if (typeof value === 'string') {
     return value;
@@ -227,6 +238,7 @@ function pretty(value: unknown): string {
 
 function App() {
   const [session, setSession] = useState<AuthSession | null>(() => restoreSession());
+  const [theme, setTheme] = useState<Theme>(initialTheme);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState('');
   const [activeModule, setActiveModule] = useState<ModuleId>('overview');
@@ -242,6 +254,13 @@ function App() {
     () => session ? modulesByRole[session.role] : [],
     [session],
   );
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(themeStorageKey, theme);
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#0a1324' : '#f5f7fb');
+  }, [theme]);
 
   useEffect(() => {
     if (!session) {
@@ -331,6 +350,8 @@ function App() {
         password={password}
         error={loginError}
         loading={loginLoading}
+        theme={theme}
+        onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
         onIdentifierChange={setLoginIdentifier}
         onPasswordChange={setPassword}
         onSubmit={handleLogin}
@@ -376,6 +397,10 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> {moduleInfo[selectedModule].label}</div>
           <div className="account-menu">
+            <ThemeToggle
+              theme={theme}
+              onToggle={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+            />
             <div className="avatar">{session.role.slice(0, 1)}</div>
             <div className="account-copy">
               <strong>{profile?.displayName ?? session.loginIdentifier}</strong>
@@ -385,7 +410,7 @@ function App() {
           </div>
         </header>
 
-        <div className="page-content">
+        <div className="page-content" key={`${session.role}-${selectedModule}`}>
           {selectedModule === 'overview' ? (
             <Overview
               profile={profile}
@@ -419,6 +444,8 @@ function LoginPage(props: {
   password: string;
   error: string;
   loading: boolean;
+  theme: Theme;
+  onToggleTheme: () => void;
   onIdentifierChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -438,6 +465,7 @@ function LoginPage(props: {
         <div className="promo-foot">Secure access for Admin, Professor, Student, and Parent.</div>
       </section>
       <section className="login-panel">
+        <ThemeToggle theme={props.theme} onToggle={props.onToggleTheme} />
         <form className="login-card" onSubmit={props.onSubmit}>
           <span className="eyebrow">WELCOME BACK</span>
           <h2>Sign in</h2>
@@ -468,6 +496,22 @@ function LoginPage(props: {
         </form>
       </section>
     </main>
+  );
+}
+
+function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const nextTheme = theme === 'light' ? 'dark' : 'light';
+  return (
+    <button
+      aria-label={`Switch to ${nextTheme} mode`}
+      className="theme-toggle"
+      onClick={onToggle}
+      title={`Switch to ${nextTheme} mode`}
+      type="button"
+    >
+      <span aria-hidden="true" className="theme-toggle-icon">{theme === 'light' ? '☾' : '☼'}</span>
+      <span className="theme-toggle-label">{nextTheme} mode</span>
+    </button>
   );
 }
 

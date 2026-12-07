@@ -19,4 +19,6 @@ The backend's default CORS allowlist already includes `http://localhost:5173`. S
 
 The access token is kept in `sessionStorage` for the current browser tab and cleared on sign out or expiry. The frontend reads the role claim only to select the UI; the backend remains responsible for authorization.
 
+The interface follows the system color preference on first visit. Use the theme toggle to switch between light and dark mode; the choice is saved in browser storage. Page and card transitions are intentionally subtle and respect the operating system's reduced-motion preference.
+
 Write actions for attendance, leave/absence, marks, and notification operations are intentionally not exposed in this initial integration. Add them alongside the workflow test fixtures so requests can be tested against valid records.

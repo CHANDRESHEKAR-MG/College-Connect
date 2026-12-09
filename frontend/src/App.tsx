@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, apiRequest, apiUrl } from './api';
+import { SupportHomePage, SupportTicketPage } from './SupportPages';
+import ThemeToggle from './ThemeToggle';
+import type { Theme } from './ThemeToggle';
 import {
   clearSession,
   login,
@@ -26,8 +29,6 @@ type RequestState = {
   data?: unknown;
   error?: string;
 };
-type Theme = 'light' | 'dark';
-
 const themeStorageKey = 'collegeconnect.theme';
 
 const moduleInfo: Record<ModuleId, { label: string; description: string }> = {
@@ -239,6 +240,7 @@ function pretty(value: unknown): string {
 function App() {
   const [session, setSession] = useState<AuthSession | null>(() => restoreSession());
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [loginView, setLoginView] = useState<'login' | 'help' | 'ticket'>('login');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState('');
   const [activeModule, setActiveModule] = useState<ModuleId>('overview');
@@ -300,6 +302,7 @@ function App() {
       setSession(authenticated);
       setPassword('');
       setActiveModule('overview');
+      setLoginView('login');
       setResults({});
     } catch (error: unknown) {
       setLoginError(displayError(error));
@@ -314,6 +317,7 @@ function App() {
     setProfile(null);
     setResults({});
     setActiveModule('overview');
+    setLoginView('login');
   }
 
   async function runAction(action: ApiAction) {
@@ -344,6 +348,27 @@ function App() {
   }
 
   if (!session) {
+    const supportPageProps = {
+      theme,
+      onToggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light'),
+      onBackToSignIn: () => setLoginView('login'),
+    };
+    if (loginView === 'help') {
+      return (
+        <SupportHomePage
+          {...supportPageProps}
+          onRaiseTicket={() => setLoginView('ticket')}
+        />
+      );
+    }
+    if (loginView === 'ticket') {
+      return (
+        <SupportTicketPage
+          {...supportPageProps}
+          onBackToHelp={() => setLoginView('help')}
+        />
+      );
+    }
     return (
       <LoginPage
         loginIdentifier={loginIdentifier}
@@ -352,6 +377,7 @@ function App() {
         loading={loginLoading}
         theme={theme}
         onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+        onOpenHelp={() => setLoginView('help')}
         onIdentifierChange={setLoginIdentifier}
         onPasswordChange={setPassword}
         onSubmit={handleLogin}
@@ -446,6 +472,7 @@ function LoginPage(props: {
   loading: boolean;
   theme: Theme;
   onToggleTheme: () => void;
+  onOpenHelp: () => void;
   onIdentifierChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -492,26 +519,22 @@ function LoginPage(props: {
           <button className="button button-primary login-submit" disabled={props.loading} type="submit">
             {props.loading ? 'Signing in…' : 'Sign in'}
           </button>
-          <div className="login-note">Access is based on your account role. Contact an administrator if you need account help.</div>
+          <div className="login-note">
+            Access is based on your account role.{' '}
+            <a
+              className="text-link"
+              href="#support"
+              onClick={(event) => {
+                event.preventDefault();
+                props.onOpenHelp();
+              }}
+            >
+              Get help
+            </a>
+          </div>
         </form>
       </section>
     </main>
-  );
-}
-
-function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
-  const nextTheme = theme === 'light' ? 'dark' : 'light';
-  return (
-    <button
-      aria-label={`Switch to ${nextTheme} mode`}
-      className="theme-toggle"
-      onClick={onToggle}
-      title={`Switch to ${nextTheme} mode`}
-      type="button"
-    >
-      <span aria-hidden="true" className="theme-toggle-icon">{theme === 'light' ? '☾' : '☼'}</span>
-      <span className="theme-toggle-label">{nextTheme} mode</span>
-    </button>
   );
 }
 

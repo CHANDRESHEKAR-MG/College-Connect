@@ -21,4 +21,6 @@ The access token is kept in `sessionStorage` for the current browser tab and cle
 
 The interface follows the system color preference on first visit. Use the theme toggle to switch between light and dark mode; the choice is saved in browser storage. Page and card transitions are intentionally subtle and respect the operating system's reduced-motion preference.
 
+The login page's **Get help** link opens the support centre with WhatsApp, SMS, and email shortcuts plus a structured ticket form. Ticket submission uses `POST /api/support/tickets`; the backend must have SMTP configured for delivery. The form's preferred reply channel is included in the email, while the direct-contact links open the user's messaging or mail app. The ticket email is the support record; the application does not persist tickets or automatically send SMS/WhatsApp notifications.
+
 Write actions for attendance, leave/absence, marks, and notification operations are intentionally not exposed in this initial integration. Add them alongside the workflow test fixtures so requests can be tested against valid records.

@@ -92,6 +92,14 @@ class AuthenticationIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void supportTicketEndpointIsPublicAndValidatesRequests() throws Exception {
+        mockMvc.perform(post("/api/support/tickets")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void inactiveAccountCannotLogin() throws Exception {
         UserAccount account = createAccount(Role.PROFESSOR, "INACTIVE");
 

@@ -157,10 +157,28 @@ Meta can verify and deliver webhook callbacks at `GET/POST /api/webhooks/whatsap
 - Parent dashboard password login remains disabled; parent APIs require a valid Parent JWT issued by an approved identity path.
 - OD-ABS-WINDOW and any cutoff more specific than the SRS default are not configured, so explanation-window enforcement and configurable per-session leave cutoffs remain unresolved.
 - Leave requests do not yet transition automatically to `EXPIRED`; the college must confirm when that state should apply. Document count limits are also unresolved; the current configured file-size limit is 5 MiB.
-- This project has no web/mobile user interface; these are backend APIs only.
+- The web client is maintained separately in the repository's `frontend/` directory; this folder contains the backend APIs.
+
+## Support tickets
+
+The public `POST /api/support/tickets` endpoint validates the ticket, limits each client to three submissions per 15 minutes in the running backend process, and emails the details to `COLLEGECONNECT_SUPPORT_INBOX`. It returns a ticket reference after SMTP accepts the email. Tickets are not stored in the application database; the support inbox is the ticket record.
+
+Configure SMTP before using ticket submission. For Gmail, use an app password, not the account password:
+
+```text
+COLLEGECONNECT_SUPPORT_INBOX=chandan555gowdag@gmail.com
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-sending-account@gmail.com
+MAIL_PASSWORD=your-gmail-app-password
+MAIL_SMTP_AUTH=true
+MAIL_SMTP_STARTTLS_ENABLE=true
+```
+
+Keep SMTP credentials in local environment configuration and out of source control. The requested reply preference (email, SMS, or WhatsApp) is included in the ticket email. Automated ticket delivery is email-only; WhatsApp and SMS remain user-initiated contact options because no support-ticket SMS/WhatsApp provider or approved template is configured.
 
 ## Security defaults
-Only login and the documented actuator endpoints are public.
+Login, the documented actuator endpoints, and `POST /api/support/tickets` are public. The ticket endpoint has request validation and an in-memory per-client rate limit.
 Admin, Professor, Student, and Parent API routes require a matching role in a valid JWT.
 Unknown routes are denied by default, even when the caller has a valid token.
 Tokens use HS256 and expire after 15 minutes; keep the signing secret outside source control.
@@ -176,6 +194,7 @@ mvn clean package
 Authentication:
 - `POST /api/auth/login`
 - `GET /api/admin/me`, `/api/professor/me`, `/api/student/me`, `/api/parent/me`
+- `POST /api/support/tickets` (public, email delivery requires SMTP configuration)
 
 Attendance:
 - `GET /api/professor/attendance/sessions/{sessionId}/roster`

@@ -20,8 +20,21 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT_MS:5000}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
+      mail.smtp.timeout: ${MAIL_SMTP_TIMEOUT_MS:5000}
+      mail.smtp.writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT_MS:5000}
 
 collegeconnect:
+  support:
+    inbox: ${COLLEGECONNECT_SUPPORT_INBOX:chandan555gowdag@gmail.com}
   cors:
     allowed-origins: ${COLLEGECONNECT_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
   documents:

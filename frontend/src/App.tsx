@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, apiRequest, apiUrl } from './api';
 import { SupportHomePage, SupportTicketPage } from './SupportPages';
+import StudentManagementPage from './StudentManagementPage';
+import StudentDashboard from './StudentDashboard';
 import ThemeToggle from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import {
@@ -17,7 +19,7 @@ import type {
   Role,
 } from './auth';
 
-type ModuleId = 'overview' | 'attendance' | 'leave' | 'marks' | 'notifications' | 'profile';
+type ModuleId = 'overview' | 'attendance' | 'leave' | 'marks' | 'notifications' | 'profile' | 'students';
 type ApiAction = {
   id: string;
   label: string;
@@ -38,10 +40,11 @@ const moduleInfo: Record<ModuleId, { label: string; description: string }> = {
   marks: { label: 'CIE / SEE marks', description: 'Assessment and published marks views.' },
   notifications: { label: 'Notifications', description: 'Delivery status and notification preferences.' },
   profile: { label: 'Profile', description: 'Your authenticated CollegeConnect profile.' },
+  students: { label: 'Students', description: 'Create student accounts and review onboarding status.' },
 };
 
 const modulesByRole: Record<Role, ModuleId[]> = {
-  ADMIN: ['overview', 'attendance', 'leave', 'marks', 'notifications', 'profile'],
+  ADMIN: ['overview', 'students', 'attendance', 'leave', 'marks', 'notifications', 'profile'],
   PROFESSOR: ['overview', 'attendance', 'leave', 'marks', 'notifications', 'profile'],
   STUDENT: ['overview', 'attendance', 'leave', 'marks', 'notifications', 'profile'],
   PARENT: ['overview', 'attendance', 'leave', 'marks', 'notifications', 'profile'],
@@ -240,13 +243,17 @@ function pretty(value: unknown): string {
 function App() {
   const [session, setSession] = useState<AuthSession | null>(() => restoreSession());
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [loginView, setLoginView] = useState<'login' | 'help' | 'ticket'>('login');
+  const [loginView, setLoginView] = useState<'login' | 'help' | 'ticket' | 'forgot'>('login');
+  const [resetToken, setResetToken] = useState(
+    () => new URLSearchParams(window.location.search).get('resetToken') ?? '',
+  );
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState('');
   const [activeModule, setActiveModule] = useState<ModuleId>('overview');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [studentId, setStudentId] = useState('');
   const [sessionId, setSessionId] = useState('');
@@ -265,7 +272,19 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (resetToken) {
+      clearSession();
+      setSession(null);
+    }
+  }, [resetToken]);
+
+  useEffect(() => {
     if (!session) {
+      setProfile(null);
+      setProfileError('');
+      return;
+    }
+    if (session.passwordChangeRequired) {
       setProfile(null);
       setProfileError('');
       return;
@@ -295,6 +314,7 @@ function App() {
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoginError('');
+    setLoginNotice('');
     setLoginLoading(true);
     try {
       const authenticated = await login(loginIdentifier.trim(), password);
@@ -318,6 +338,21 @@ function App() {
     setResults({});
     setActiveModule('overview');
     setLoginView('login');
+  }
+
+  function finishPasswordChange() {
+    const identifier = session?.loginIdentifier ?? '';
+    signOut();
+    setLoginIdentifier(identifier);
+    setLoginNotice('Password changed successfully. Sign in again with your new password.');
+  }
+
+  function finishPasswordReset() {
+    clearSession();
+    setSession(null);
+    setResetToken('');
+    window.history.replaceState(null, '', window.location.pathname);
+    setLoginNotice('Password reset successfully. Sign in with your new password.');
   }
 
   async function runAction(action: ApiAction) {
@@ -347,6 +382,21 @@ function App() {
     }
   }
 
+  if (resetToken) {
+    return (
+      <PasswordResetPage
+        token={resetToken}
+        theme={theme}
+        onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+        onComplete={finishPasswordReset}
+        onCancel={() => {
+          setResetToken('');
+          window.history.replaceState(null, '', window.location.pathname);
+        }}
+      />
+    );
+  }
+
   if (!session) {
     const supportPageProps = {
       theme,
@@ -369,18 +419,42 @@ function App() {
         />
       );
     }
+    if (loginView === 'forgot') {
+      return (
+        <ForgotPasswordPage
+          initialIdentifier={loginIdentifier}
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+          onBackToSignIn={() => setLoginView('login')}
+        />
+      );
+    }
     return (
       <LoginPage
         loginIdentifier={loginIdentifier}
         password={password}
         error={loginError}
+        notice={loginNotice}
         loading={loginLoading}
         theme={theme}
         onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
         onOpenHelp={() => setLoginView('help')}
+        onForgotPassword={() => setLoginView('forgot')}
         onIdentifierChange={setLoginIdentifier}
         onPasswordChange={setPassword}
         onSubmit={handleLogin}
+      />
+    );
+  }
+
+  if (session.passwordChangeRequired) {
+    return (
+      <MandatoryPasswordPage
+        token={session.accessToken}
+        theme={theme}
+        onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+        onComplete={finishPasswordChange}
+        onSignOut={signOut}
       />
     );
   }
@@ -437,7 +511,11 @@ function App() {
         </header>
 
         <div className="page-content" key={`${session.role}-${selectedModule}`}>
-          {selectedModule === 'overview' ? (
+          {selectedModule === 'students' && session.role === 'ADMIN' ? (
+            <StudentManagementPage token={session.accessToken} />
+          ) : selectedModule === 'overview' && session.role === 'STUDENT' ? (
+            <StudentDashboard token={session.accessToken} />
+          ) : selectedModule === 'overview' ? (
             <Overview
               profile={profile}
               profileError={profileError}
@@ -469,14 +547,18 @@ function LoginPage(props: {
   loginIdentifier: string;
   password: string;
   error: string;
+  notice: string;
   loading: boolean;
   theme: Theme;
   onToggleTheme: () => void;
   onOpenHelp: () => void;
+  onForgotPassword: () => void;
   onIdentifierChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+
   return (
     <main className="login-layout">
       <section className="login-promo">
@@ -497,6 +579,7 @@ function LoginPage(props: {
           <span className="eyebrow">WELCOME BACK</span>
           <h2>Sign in</h2>
           <p className="muted">Use your CollegeConnect account to continue.</p>
+          {props.notice && <div className="notice notice-success" role="status">{props.notice}</div>}
           <label className="field-label" htmlFor="loginIdentifier">Login identifier</label>
           <input
             autoComplete="username"
@@ -507,18 +590,43 @@ function LoginPage(props: {
             value={props.loginIdentifier}
           />
           <label className="field-label" htmlFor="password">Password</label>
-          <input
-            autoComplete="current-password"
-            id="password"
-            onChange={(event) => props.onPasswordChange(event.target.value)}
-            required
-            type="password"
-            value={props.password}
-          />
+          <div className="password-input-wrap">
+            <input
+              autoComplete="current-password"
+              id="password"
+              onChange={(event) => props.onPasswordChange(event.target.value)}
+              required
+              type={passwordVisible ? 'text' : 'password'}
+              value={props.password}
+            />
+            <button
+              aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+              aria-pressed={passwordVisible}
+              className="password-visibility-toggle"
+              onClick={() => setPasswordVisible((visible) => !visible)}
+              title={passwordVisible ? 'Hide password' : 'Show password'}
+              type="button"
+            >
+              <svg aria-hidden="true" fill="none" focusable="false" height="18" viewBox="0 0 24 24" width="18">
+                {passwordVisible ? (
+                  <>
+                    <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 004.1-.8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </div>
           {props.error && <div className="notice notice-error" role="alert">{props.error}</div>}
           <button className="button button-primary login-submit" disabled={props.loading} type="submit">
             {props.loading ? 'Signing in…' : 'Sign in'}
           </button>
+          <div className="login-recovery"><button className="text-link" onClick={props.onForgotPassword} type="button">Forgot password?</button></div>
           <div className="login-note">
             Access is based on your account role.{' '}
             <a
@@ -532,6 +640,164 @@ function LoginPage(props: {
               Get help
             </a>
           </div>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+function MandatoryPasswordPage(props: {
+  token: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+  onComplete: () => void;
+  onSignOut: () => void;
+}) {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await apiRequest<void>('/api/auth/change-password', {
+        token: props.token,
+        method: 'POST',
+        body: { newPassword, confirmation },
+      });
+      setNewPassword('');
+      setConfirmation('');
+      props.onComplete();
+    } catch (reason: unknown) {
+      setError(displayError(reason));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login-layout">
+      <section className="login-promo">
+        <div className="brand brand-light"><div className="brand-mark">CC</div><div><strong>CollegeConnect</strong><span>Campus portal</span></div></div>
+        <div className="promo-copy"><span className="eyebrow">SECURE YOUR ACCOUNT</span><h1>One quick step before you get started.</h1><p>Create a secure personal password to protect your academic information.</p></div>
+        <div className="promo-foot">Your temporary password will stop working after this change.</div>
+      </section>
+      <section className="login-panel">
+        <ThemeToggle theme={props.theme} onToggle={props.onToggleTheme} />
+        <form className="login-card" onSubmit={submit}>
+          <span className="eyebrow">FIRST LOGIN</span><h2>Change your password</h2>
+          <p className="muted">Choose a new password before accessing your student dashboard.</p>
+          <label className="field-label" htmlFor="new-password">New password</label>
+          <input autoComplete="new-password" id="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} />
+          <label className="field-label" htmlFor="confirm-password">Confirm new password</label>
+          <input autoComplete="new-password" id="confirm-password" minLength={12} onChange={(event) => setConfirmation(event.target.value)} required type="password" value={confirmation} />
+          <p className="password-requirements">At least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
+          <button className="button button-primary login-submit" disabled={loading} type="submit">{loading ? 'Updating password…' : 'Change password'}</button>
+          <button className="button button-quiet password-signout" onClick={props.onSignOut} type="button">Sign out</button>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+function ForgotPasswordPage(props: {
+  initialIdentifier: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+  onBackToSignIn: () => void;
+}) {
+  const [loginIdentifier, setLoginIdentifier] = useState(props.initialIdentifier);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+    try {
+      const response = await apiRequest<{ message: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: { loginIdentifier: loginIdentifier.trim() },
+      });
+      setMessage(response.message);
+    } catch (reason: unknown) {
+      setError(displayError(reason));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login-layout">
+      <section className="login-promo"><div className="brand brand-light"><div className="brand-mark">CC</div><div><strong>CollegeConnect</strong><span>Campus portal</span></div></div><div className="promo-copy"><span className="eyebrow">ACCOUNT RECOVERY</span><h1>Get back to your campus account.</h1><p>We’ll send secure reset instructions to the registered student email if an eligible account is found.</p></div><div className="promo-foot">Reset links are single-use and expire after 30 minutes.</div></section>
+      <section className="login-panel">
+        <ThemeToggle theme={props.theme} onToggle={props.onToggleTheme} />
+        <form className="login-card" onSubmit={submit}>
+          <span className="eyebrow">FORGOT PASSWORD</span><h2>Reset your password</h2><p className="muted">Enter your USN or login identifier to request a secure reset link.</p>
+          <label className="field-label" htmlFor="recovery-identifier">USN / login identifier</label>
+          <input autoComplete="username" id="recovery-identifier" onChange={(event) => setLoginIdentifier(event.target.value)} required value={loginIdentifier} />
+          {message && <div className="notice notice-success" role="status">{message}</div>}
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
+          <button className="button button-primary login-submit" disabled={loading} type="submit">{loading ? 'Requesting…' : 'Send reset link'}</button>
+          <button className="button button-quiet password-signout" onClick={props.onBackToSignIn} type="button">Back to sign in</button>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+function PasswordResetPage(props: {
+  token: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+  onComplete: () => void;
+  onCancel: () => void;
+}) {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await apiRequest<void>('/api/auth/reset-password', {
+        method: 'POST',
+        body: { token: props.token, newPassword, confirmation },
+      });
+      setNewPassword('');
+      setConfirmation('');
+      props.onComplete();
+    } catch (reason: unknown) {
+      setError(displayError(reason));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login-layout">
+      <section className="login-promo"><div className="brand brand-light"><div className="brand-mark">CC</div><div><strong>CollegeConnect</strong><span>Campus portal</span></div></div><div className="promo-copy"><span className="eyebrow">SECURE ACCOUNT RECOVERY</span><h1>Create a new password.</h1><p>Your reset link is private, single-use, and time limited.</p></div><div className="promo-foot">Sign in again after your password has been updated.</div></section>
+      <section className="login-panel">
+        <ThemeToggle theme={props.theme} onToggle={props.onToggleTheme} />
+        <form className="login-card" onSubmit={submit}>
+          <span className="eyebrow">PASSWORD RESET</span><h2>Choose a new password</h2><p className="muted">Create a password you have not used before.</p>
+          <label className="field-label" htmlFor="reset-new-password">New password</label>
+          <input autoComplete="new-password" id="reset-new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} />
+          <label className="field-label" htmlFor="reset-confirm-password">Confirm new password</label>
+          <input autoComplete="new-password" id="reset-confirm-password" minLength={12} onChange={(event) => setConfirmation(event.target.value)} required type="password" value={confirmation} />
+          <p className="password-requirements">At least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
+          <button className="button button-primary login-submit" disabled={loading} type="submit">{loading ? 'Updating password…' : 'Set new password'}</button>
+          <button className="button button-quiet password-signout" onClick={props.onCancel} type="button">Back to sign in</button>
         </form>
       </section>
     </main>

@@ -7,6 +7,7 @@ export interface AuthSession {
   role: Role;
   loginIdentifier: string;
   expiresAt: number;
+  passwordChangeRequired: boolean;
 }
 
 export interface Profile {
@@ -23,6 +24,7 @@ interface LoginResponse {
   accessToken: string;
   tokenType: string;
   expiresInSeconds: number;
+  passwordChangeRequired: boolean;
 }
 
 const sessionStorageKey = 'collegeconnect.auth.session';
@@ -35,7 +37,7 @@ function isRole(value: unknown): value is Role {
   return value === 'ADMIN' || value === 'PROFESSOR' || value === 'STUDENT' || value === 'PARENT';
 }
 
-function decodeRole(token: string): Role {
+function decodeClaims(token: string): Record<string, unknown> {
   const payload = token.split('.')[1];
   if (!payload) {
     throw new Error('The login response contained an invalid access token.');
@@ -49,10 +51,27 @@ function decodeRole(token: string): Role {
   } catch {
     throw new Error('Could not read the role from the access token.');
   }
-  if (!isRecord(claims) || !isRole(claims.role)) {
+  if (!isRecord(claims)) {
+    throw new Error('The login response did not contain valid access-token claims.');
+  }
+  return claims;
+}
+
+function decodeRole(token: string): Role {
+  const claims = decodeClaims(token);
+  if (!isRole(claims.role)) {
     throw new Error('The login response did not contain a recognized role.');
   }
   return claims.role;
+}
+
+function decodePasswordChangeRequired(token: string): boolean {
+  const claims = decodeClaims(token);
+  if (claims.password_change_required !== undefined
+    && typeof claims.password_change_required !== 'boolean') {
+    throw new Error('The login response contained an invalid password-change status.');
+  }
+  return claims.password_change_required === true;
 }
 
 function isLoginResponse(value: unknown): value is LoginResponse {
@@ -62,7 +81,8 @@ function isLoginResponse(value: unknown): value is LoginResponse {
     && value.tokenType === 'Bearer'
     && typeof value.expiresInSeconds === 'number'
     && Number.isFinite(value.expiresInSeconds)
-    && value.expiresInSeconds > 0;
+    && value.expiresInSeconds > 0
+    && typeof value.passwordChangeRequired === 'boolean';
 }
 
 export async function login(loginIdentifier: string, password: string): Promise<AuthSession> {
@@ -73,12 +93,17 @@ export async function login(loginIdentifier: string, password: string): Promise<
   if (!isLoginResponse(response)) {
     throw new Error('The server returned an invalid login response.');
   }
+  const passwordChangeRequired = decodePasswordChangeRequired(response.accessToken);
+  if (passwordChangeRequired !== response.passwordChangeRequired) {
+    throw new Error('The login response contained inconsistent account status.');
+  }
 
   return {
     accessToken: response.accessToken,
     role: decodeRole(response.accessToken),
     loginIdentifier,
     expiresAt: Date.now() + response.expiresInSeconds * 1000,
+    passwordChangeRequired,
   };
 }
 
@@ -112,11 +137,21 @@ export function restoreSession(): AuthSession | null {
     clearSession();
     return null;
   }
+  let tokenRole: Role;
+  let passwordChangeRequired: boolean;
+  try {
+    tokenRole = decodeRole(value.accessToken);
+    passwordChangeRequired = decodePasswordChangeRequired(value.accessToken);
+  } catch {
+    clearSession();
+    return null;
+  }
   return {
     accessToken: value.accessToken,
-    role: value.role,
+    role: tokenRole,
     loginIdentifier: value.loginIdentifier,
     expiresAt: value.expiresAt,
+    passwordChangeRequired,
   };
 }
 

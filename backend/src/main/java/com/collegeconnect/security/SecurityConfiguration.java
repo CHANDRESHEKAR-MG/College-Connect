@@ -1,6 +1,9 @@
 package com.collegeconnect.security;
 
 import jakarta.servlet.DispatcherType;
+import com.collegeconnect.entity.UserAccount;
+import com.collegeconnect.repository.UserAccountRepository;
+import java.util.Collection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,9 +14,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,14 +48,47 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        authoritiesConverter.setAuthoritiesClaimName("role");
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
-
+    JwtAuthenticationConverter jwtAuthenticationConverter(UserAccountRepository userAccountRepository) {
         JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
-        authenticationConverter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        authenticationConverter.setJwtGrantedAuthoritiesConverter(jwt -> authoritiesFor(jwt, userAccountRepository));
         return authenticationConverter;
+    }
+
+    private Collection<GrantedAuthority> authoritiesFor(
+            Jwt jwt, UserAccountRepository userAccountRepository) {
+        if (!jwt.hasClaim("credential_version")) {
+            String legacyRole = jwt.getClaimAsString("role");
+            try {
+                return List.of(new SimpleGrantedAuthority("ROLE_" + Role.fromDatabaseValue(legacyRole).name()));
+            } catch (IllegalArgumentException exception) {
+                return List.of();
+            }
+        }
+        Long accountId;
+        try {
+            accountId = Long.valueOf(jwt.getSubject());
+        } catch (NumberFormatException exception) {
+            return List.of();
+        }
+        UserAccount account = userAccountRepository.findById(accountId).orElse(null);
+        if (account == null || !"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+            return List.of();
+        }
+        Number versionClaim = jwt.getClaim("credential_version");
+        long tokenVersion = versionClaim == null ? 0 : versionClaim.longValue();
+        if (tokenVersion != account.getCredentialVersion()) {
+            return List.of();
+        }
+        boolean passwordChangeClaim = Boolean.TRUE.equals(jwt.getClaim("password_change_required"));
+        if (account.isMustChangePassword() != passwordChangeClaim) {
+            return List.of();
+        }
+        if (passwordChangeClaim) {
+            return "STUDENT".equalsIgnoreCase(account.getRole())
+                    ? List.of(new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE_REQUIRED"))
+                    : List.of();
+        }
+        return List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole()));
     }
 
     @Bean
@@ -66,7 +104,14 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/api/auth/login", "/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/actuator/health",
+                                "/actuator/info").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/change-password")
+                        .hasRole("PASSWORD_CHANGE_REQUIRED")
                         .requestMatchers(HttpMethod.POST, "/api/support/tickets").permitAll()
                         .requestMatchers("/api/webhooks/whatsapp").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())

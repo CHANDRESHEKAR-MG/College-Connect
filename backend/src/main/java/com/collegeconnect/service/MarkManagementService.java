@@ -277,7 +277,9 @@ public class MarkManagementService {
                             mark.getAssessment().getOffering().getSubject().getCode(),
                             mark.getAssessment().getOffering().getSubject().getName(),
                             history.getNewMarks().toPlainString(),
-                            publishedRevision)));
+                            publishedRevision,
+                            mark.getAssessment().getMaximumMarks().toPlainString(),
+                            mark.getAssessment().getPublishedAt())));
         }
         for (SeeMark mark : seeMarkRepository.findByStudent_Id(studentId)) {
             Integer publishedRevision = mark.getPublishedRevisionNumber();
@@ -292,7 +294,9 @@ public class MarkManagementService {
                             mark.getAssessment().getOffering().getSubject().getCode(),
                             mark.getAssessment().getOffering().getSubject().getName(),
                             history.getNewValue(),
-                            publishedRevision)));
+                            publishedRevision,
+                            null,
+                            mark.getAssessment().getPublishedAt())));
         }
         return List.copyOf(result);
     }

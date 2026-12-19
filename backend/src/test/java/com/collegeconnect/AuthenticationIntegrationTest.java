@@ -73,11 +73,49 @@ class AuthenticationIntegrationTest extends IntegrationTestSupport {
         Jwt jwt = jwtDecoder.decode(response.accessToken());
         assertThat(jwt.getSubject()).isEqualTo(account.getId().toString());
         assertThat(jwt.getClaimAsString("role")).isEqualTo(Role.ADMIN.name());
-        assertThat(jwt.getClaims()).containsOnlyKeys("sub", "role", "jti", "iat", "exp");
+        assertThat(jwt.getClaims()).containsOnlyKeys(
+                "sub",
+                "role",
+                "password_change_required",
+                "credential_version",
+                "jti",
+                "iat",
+                "exp");
+        assertThat(response.passwordChangeRequired()).isFalse();
 
         mockMvc.perform(get("/api/admin/probe")
                         .header("Authorization", "Bearer " + response.accessToken()))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void firstLoginRequiresPasswordChangeAndRevokesTemporaryToken() throws Exception {
+        UserAccount account = createAccount(Role.STUDENT, "ACTIVE");
+        account.requirePasswordChange();
+        userAccountRepository.saveAndFlush(account);
+
+        AccessTokenResponse temporaryLogin = login(account.getLoginIdentifier(), TEST_PASSWORD);
+        assertThat(temporaryLogin.passwordChangeRequired()).isTrue();
+        mockMvc.perform(get("/api/student/probe")
+                        .header("Authorization", "Bearer " + temporaryLogin.accessToken()))
+                .andExpect(status().isForbidden());
+
+        String newPassword = "CollegeConnect#2026Secure";
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + temporaryLogin.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ChangePasswordPayload(newPassword, newPassword))))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/student/probe")
+                        .header("Authorization", "Bearer " + temporaryLogin.accessToken()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson(account.getLoginIdentifier(), TEST_PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        assertThat(login(account.getLoginIdentifier(), newPassword).passwordChangeRequired()).isFalse();
     }
 
     @Test
@@ -262,6 +300,9 @@ class AuthenticationIntegrationTest extends IntegrationTestSupport {
     }
 
     private record LoginPayload(String loginIdentifier, String password) {
+    }
+
+    private record ChangePasswordPayload(String newPassword, String confirmation) {
     }
 
     @TestConfiguration

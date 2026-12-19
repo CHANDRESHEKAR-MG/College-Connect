@@ -12,6 +12,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     Optional<UserAccount> findByLoginIdentifier(String loginIdentifier);
 
+    Optional<UserAccount> findByLoginIdentifierIgnoreCase(String loginIdentifier);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select account from UserAccount account where upper(account.loginIdentifier) = upper(:loginIdentifier)")
+    Optional<UserAccount> findByLoginIdentifierIgnoreCaseForUpdate(@Param("loginIdentifier") String loginIdentifier);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select account from UserAccount account where account.id = :accountId")
+    Optional<UserAccount> findByIdForUpdate(@Param("accountId") Long accountId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select account from UserAccount account where account.loginIdentifier = :loginIdentifier")
     Optional<UserAccount> findByLoginIdentifierForUpdate(@Param("loginIdentifier") String loginIdentifier);

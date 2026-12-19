@@ -54,6 +54,14 @@ public class InAppNotification extends BaseEntity {
         return title;
     }
 
+    public String getMessage() {
+        return message;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public Instant getReadAt() {
         return readAt;
     }

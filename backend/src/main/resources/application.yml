@@ -44,6 +44,14 @@ collegeconnect:
     correction:
       professor-enabled: false
       professor-window: PT0S
+    low-attendance-threshold: ${COLLEGECONNECT_LOW_ATTENDANCE_THRESHOLD:75}
+  onboarding:
+    email:
+      enabled: ${COLLEGECONNECT_ONBOARDING_EMAIL_ENABLED:false}
+      from: ${COLLEGECONNECT_MAIL_FROM:${MAIL_USERNAME:}}
+      worker-delay-ms: ${COLLEGECONNECT_ONBOARDING_EMAIL_WORKER_DELAY_MS:10000}
+    encryption-key: ${COLLEGECONNECT_CREDENTIAL_ENCRYPTION_KEY_BASE64:}
+    frontend-url: ${COLLEGECONNECT_FRONTEND_URL:http://localhost:5173}
   security:
     jwt:
       secret: ${JWT_SECRET_BASE64}

@@ -12,6 +12,10 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     Optional<StudentProfile> findByAccount_Id(Long accountId);
 
+    boolean existsByCollegeIdentifierIgnoreCase(String collegeIdentifier);
+
+    boolean existsByCollegeEmailIgnoreCase(String collegeEmail);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from StudentProfile s where s.id = :studentId")
     Optional<StudentProfile> findByIdForUpdate(@Param("studentId") Long studentId);

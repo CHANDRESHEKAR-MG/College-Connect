@@ -7,10 +7,28 @@ Authentication uses `Authorization: Bearer <JWT>` for protected routes. The API 
 | Method | URL | Role | Purpose |
 |---|---|---|---|
 | POST | `/api/auth/login` | Public | Login with `loginIdentifier` and `password` |
+| POST | `/api/auth/change-password` | First-login token | Change temporary password; token is invalidated |
+| POST | `/api/auth/forgot-password` | Public | Request a non-enumerating student reset email |
+| POST | `/api/auth/reset-password` | Public | Complete single-use 30-minute reset token |
 | GET | `/api/admin/me` | ADMIN | Current admin profile |
 | GET | `/api/professor/me` | PROFESSOR | Current professor profile |
 | GET | `/api/student/me` | STUDENT | Current student profile |
 | GET | `/api/parent/me` | PARENT | Current parent profile |
+
+## Student onboarding
+
+| Method | URL | Role |
+|---|---|---|
+| GET | `/api/admin/students/options` | ADMIN |
+| GET | `/api/admin/students?query=&departmentId=&semesterId=&sectionId=` | ADMIN |
+| POST | `/api/admin/students` | ADMIN |
+| GET | `/api/admin/students/{studentId}` | ADMIN |
+| POST | `/api/admin/students/{studentId}/resend-onboarding` | ADMIN |
+| POST | `/api/admin/students/{studentId}/reset-password` | ADMIN |
+| GET | `/api/student/dashboard/profile` | STUDENT |
+| GET | `/api/student/notifications` | STUDENT |
+
+New accounts use the USN as the login identifier and require a first-login password change. Temporary credentials are never returned by the API. Configure SMTP and `COLLEGECONNECT_CREDENTIAL_ENCRYPTION_KEY_BASE64` before enabling onboarding email delivery; otherwise the admin API reports email as pending or unavailable.
 
 ## Attendance
 

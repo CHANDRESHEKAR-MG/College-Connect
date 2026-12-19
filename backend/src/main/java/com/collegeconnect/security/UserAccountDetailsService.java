@@ -19,6 +19,7 @@ public class UserAccountDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String loginIdentifier) {
         UserAccount account = userAccountRepository.findByLoginIdentifier(loginIdentifier)
+                .or(() -> userAccountRepository.findByLoginIdentifierIgnoreCase(loginIdentifier))
                 .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
 
         try {

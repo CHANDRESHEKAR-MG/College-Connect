@@ -20,6 +20,12 @@ public class UserAccount extends BaseEntity {
     @Column(nullable = false, length = 30)
     private String status;
 
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    @Column(name = "credential_version", nullable = false)
+    private long credentialVersion;
+
     protected UserAccount() {
     }
 
@@ -46,7 +52,26 @@ public class UserAccount extends BaseEntity {
         return status;
     }
 
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public long getCredentialVersion() {
+        return credentialVersion;
+    }
+
     public void updatePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public void requirePasswordChange() {
+        mustChangePassword = true;
+        credentialVersion++;
+    }
+
+    public void completePasswordChange(String passwordHash) {
+        this.passwordHash = passwordHash;
+        mustChangePassword = false;
+        credentialVersion++;
     }
 }

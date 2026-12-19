@@ -19,6 +19,12 @@ public class StudentProfile extends BaseEntity {
     @Column(name = "college_identifier", nullable = false, unique = true, length = 60)
     private String collegeIdentifier;
 
+    @Column(name = "college_email", unique = true, length = 254)
+    private String collegeEmail;
+
+    @Column(name = "onboarding_email_status", nullable = false, length = 30)
+    private String onboardingEmailStatus = "NOT_QUEUED";
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "programme_id", nullable = false)
     private Programme programme;
@@ -51,12 +57,36 @@ public class StudentProfile extends BaseEntity {
         this.status = status;
     }
 
+    public StudentProfile(
+            UserAccount account,
+            String collegeIdentifier,
+            String collegeEmail,
+            Programme programme,
+            Section section,
+            String displayName,
+            String status) {
+        this(account, collegeIdentifier, programme, section, displayName, status);
+        this.collegeEmail = collegeEmail;
+    }
+
     public UserAccount getAccount() {
         return account;
     }
 
     public String getCollegeIdentifier() {
         return collegeIdentifier;
+    }
+
+    public String getCollegeEmail() {
+        return collegeEmail;
+    }
+
+    public String getOnboardingEmailStatus() {
+        return onboardingEmailStatus;
+    }
+
+    public void setOnboardingEmailStatus(String onboardingEmailStatus) {
+        this.onboardingEmailStatus = onboardingEmailStatus;
     }
 
     public Programme getProgramme() {

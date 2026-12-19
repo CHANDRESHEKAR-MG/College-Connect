@@ -56,6 +56,8 @@ public class AuthenticationService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(principal.getId().toString())
                 .claim("role", principal.getRole().name())
+                .claim("password_change_required", principal.isMustChangePassword())
+                .claim("credential_version", principal.getCredentialVersion())
                 .id(UUID.randomUUID().toString())
                 .issuedAt(issuedAt)
                 .expiresAt(issuedAt.plus(ACCESS_TOKEN_LIFETIME_SECONDS, ChronoUnit.SECONDS))
@@ -64,6 +66,10 @@ public class AuthenticationService {
         String accessToken = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(),
                 claims)).getTokenValue();
-        return new AccessTokenResponse(accessToken, "Bearer", ACCESS_TOKEN_LIFETIME_SECONDS);
+        return new AccessTokenResponse(
+                accessToken,
+                "Bearer",
+                ACCESS_TOKEN_LIFETIME_SECONDS,
+                principal.isMustChangePassword());
     }
 }

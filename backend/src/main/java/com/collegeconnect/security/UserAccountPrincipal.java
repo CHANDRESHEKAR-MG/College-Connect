@@ -14,6 +14,8 @@ public class UserAccountPrincipal implements UserDetails {
     private final String passwordHash;
     private final Role role;
     private final boolean enabled;
+    private final boolean mustChangePassword;
+    private final long credentialVersion;
 
     public UserAccountPrincipal(UserAccount account, Role role) {
         this.id = account.getId();
@@ -21,6 +23,8 @@ public class UserAccountPrincipal implements UserDetails {
         this.passwordHash = account.getPasswordHash();
         this.role = role;
         this.enabled = "ACTIVE".equalsIgnoreCase(account.getStatus());
+        this.mustChangePassword = account.isMustChangePassword();
+        this.credentialVersion = account.getCredentialVersion();
     }
 
     public Long getId() {
@@ -29,6 +33,14 @@ public class UserAccountPrincipal implements UserDetails {
 
     public Role getRole() {
         return role;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public long getCredentialVersion() {
+        return credentialVersion;
     }
 
     @Override
